@@ -15,6 +15,7 @@ import java.util.Objects;
 @Setter
 @ToString
 public class UserDTO implements Serializable {
+
     /**
      * 用户 ID
      */
@@ -29,19 +30,13 @@ public class UserDTO implements Serializable {
      * 密码
      */
     @JsonIgnore
+    @ToString.Exclude
     private String password;
-
-    /**
-     * 随机盐（用于加密密码）
-     */
-    @JsonIgnore
-    private String salt;
 
     /**
      * 邮箱
      */
     private String email;
-
 
     @Override
     public boolean equals(Object o) {

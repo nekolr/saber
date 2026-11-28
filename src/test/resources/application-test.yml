@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:saber_test;DB_CLOSE_DELAY=-1
+    username: sa
+    password: sa
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+cors:
+  allowOrigin: "*"
+
+jwt:
+  period: 1800s
+  secret: c2FiZXItdGVzdC1qd3Qtc2VjcmV0LWtleS1mb3ItaHMyNTYtYXQtbGVhc3QtMzItYnl0ZXM=
+
+saber:
+  hashids:
+    salt: test-hashids-salt
+  auth:
+    allow-register: false
+
+logging:
+  file:
+    name: ${java.io.tmpdir}/saber-test.log
+
+storage:
+  type: filesystem
+  filesystem:
+    imgFolder: ${java.io.tmpdir}/saber-test-images/
+    cacheTime: 7d

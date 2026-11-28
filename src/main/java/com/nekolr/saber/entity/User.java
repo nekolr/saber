@@ -1,11 +1,11 @@
 package com.nekolr.saber.entity;
 
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
@@ -35,15 +35,11 @@ public class User implements Serializable {
     private String username;
 
     /**
-     * 密码
+     * 密码（BCrypt 哈希）
      */
     @NotBlank
+    @ToString.Exclude
     private String password;
-
-    /**
-     * 随机盐（用于加密密码）
-     */
-    private String salt;
 
     /**
      * 邮箱

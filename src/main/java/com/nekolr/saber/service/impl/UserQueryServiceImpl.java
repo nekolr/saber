@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -18,7 +19,8 @@ public class UserQueryServiceImpl implements UserQueryService {
     private final UserMapper userMapper;
 
     @Override
-    @Cacheable(key = "'usernameOrEmail:' + #p0")
+    @Transactional(readOnly = true)
+    @Cacheable(key = "'usernameOrEmail:' + #p0", unless = "#result == null")
     public UserDTO findByUsernameOrEmail(String usernameOrEmail) {
         return userMapper.toDto(userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail));
     }

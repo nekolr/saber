@@ -13,6 +13,10 @@ import java.util.List;
 @Getter
 public class PageRequest {
 
+    public static final int DEFAULT_PAGE = 1;
+    public static final int DEFAULT_SIZE = 10;
+    public static final int MAX_SIZE = 100;
+
     /**
      * 页号，第一页为 1
      */
@@ -28,64 +32,47 @@ public class PageRequest {
      */
     private final List<Sort.Order> sorts = new ArrayList<>();
 
-
     public PageRequest() {
-        this.page = 1;
-        this.size = 10;
+        this.page = DEFAULT_PAGE;
+        this.size = DEFAULT_SIZE;
     }
 
     public PageRequest(int page, int size) {
-        // 当传递页号小于等于 0 时，默认为第一页
-        if (page <= 0) {
-            page = 1;
-        }
-
-        // 当传递每页记录数小于 1 时，默认为 1
-        if (size < 1) {
-            size = 1;
-        }
-
-        this.page = page;
-        this.size = size;
+        this.setPage(page);
+        this.setSize(size);
     }
 
     public void setPage(int page) {
-        if (page <= 0) {
-            page = 1;
-        }
-        this.page = page;
+        this.page = Math.max(page, 1);
     }
 
     public void setSize(int size) {
         if (size < 1) {
-            size = 1;
+            this.size = 1;
+        } else {
+            this.size = Math.min(size, MAX_SIZE);
         }
-        this.size = size;
     }
 
     /**
-     * 添加一个排序
-     *
-     * @param property 排序字段
+     * 添加一个升序排序
      */
     public void addAscOrder(String property) {
         sorts.add(new Sort.Order(Sort.Direction.ASC, property));
     }
 
     /**
-     * 添加一个排序
-     *
-     * @param property 排序字段
+     * 添加一个降序排序
      */
     public void addDescOrder(String property) {
         sorts.add(new Sort.Order(Sort.Direction.DESC, property));
     }
 
-
     /**
-     * 生成 Pageable
+     * 生成 Pageable（未指定排序时默认按 ID 倒序）
      */
     public Pageable toPageable() {
-        return org.springframework.data.domain.PageRequest.of(this.page - 1, this.size, Sort.by(sorts));
+        Sort sort = sorts.isEmpty() ? Sort.by(Sort.Direction.DESC, "id") : Sort.by(sorts);
+        return org.springframework.data.domain.PageRequest.of(this.page - 1, this.size, sort);
     }
 }

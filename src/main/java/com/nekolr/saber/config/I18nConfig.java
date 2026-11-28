@@ -20,12 +20,12 @@ public class I18nConfig {
     @Bean
     public AcceptHeaderLocaleResolver localeResolver() {
         AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver();
-        // 设置默认语言为简体中文
         resolver.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
-        // 设置支持的语言列表
         resolver.setSupportedLocales(Arrays.asList(
-                Locale.SIMPLIFIED_CHINESE,  // zh_CN
-                Locale.ENGLISH            // en
+                Locale.SIMPLIFIED_CHINESE, // zh_CN
+                Locale.CHINESE,            // zh
+                Locale.ENGLISH,            // en
+                Locale.US                  // en_US
         ));
         return resolver;
     }

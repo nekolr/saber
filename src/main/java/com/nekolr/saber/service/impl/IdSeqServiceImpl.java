@@ -3,13 +3,12 @@ package com.nekolr.saber.service.impl;
 import com.nekolr.saber.dao.IdSeqRepository;
 import com.nekolr.saber.entity.IdSeq;
 import com.nekolr.saber.service.IdSeqService;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class IdSeqServiceImpl implements IdSeqService {
 
     private final IdSeqRepository idSeqRepository;

@@ -1,185 +1,180 @@
 package com.nekolr.saber.util;
 
-import org.apache.commons.lang3.Strings;
-
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
-public class FileTypeUtil {
+/**
+ * 基于文件魔数的图片类型检测工具（仅识别允许的图片格式）
+ */
+public final class FileTypeUtil {
 
-    /**
-     * 用于建立十六进制字符输出的小写字符数组
-     */
-    private static final char[] DIGITS_LOWER = new char[]{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
+    public static final int HEADER_READ_LIMIT = 4096;
 
-    /**
-     * 用于建立十六进制字符输出的大写字符数组
-     */
-    private static final char[] DIGITS_UPPER = new char[]{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-
-    /**
-     * 文件类型字典
-     */
-    private static final Map<String, String> fileTypeMap;
-
-    static {
-        fileTypeMap = new HashMap<>();
-
-        fileTypeMap.put("ffd8ff", "jpg"); // JPEG (jpg)
-        fileTypeMap.put("89504e47", "png"); // PNG (png)
-        fileTypeMap.put("4749463837", "gif"); // GIF (gif)
-        fileTypeMap.put("4749463839", "gif"); // GIF (gif)
-        fileTypeMap.put("3C3F786D", "xml"); // XML
-        fileTypeMap.put("49492a00227105008037", "tif"); // TIFF (tif)
-        fileTypeMap.put("424d228c010000000000", "bmp"); // 16色位图 (bmp)
-        fileTypeMap.put("424d8240090000000000", "bmp"); // 24位位图 (bmp)
-        fileTypeMap.put("424d8e1b030000000000", "bmp"); // 256色位图 (bmp)
-        fileTypeMap.put("41433130313500000000", "dwg"); // CAD (dwg)
-        fileTypeMap.put("7b5c727466315c616e73", "rtf"); // Rich Text Format (rtf)
-        fileTypeMap.put("38425053000100000000", "psd"); // Photoshop (psd)
-        fileTypeMap.put("46726f6d3a203d3f6762", "eml"); // Email [Outlook Express 6] (eml)
-        fileTypeMap.put("d0cf11e0a1b11ae10000", "doc"); // MS Excel 注意：word、msi 和 excel 的文件头一样
-        fileTypeMap.put("d0cf11e0a1b11ae10000", "vsd"); // Visio 绘图
-        fileTypeMap.put("5374616E64617264204A", "mdb"); // MS Access (mdb)
-        fileTypeMap.put("252150532D41646F6265", "ps");
-        fileTypeMap.put("255044462d312e", "pdf"); // Adobe Acrobat (pdf)
-        fileTypeMap.put("2e524d46000000120001", "rmvb"); // rmvb/rm 相同
-        fileTypeMap.put("464c5601050000000900", "flv"); // flv 与 f4v 相同
-        fileTypeMap.put("00000020667479706d70", "mp4");
-        fileTypeMap.put("49443303000000002176", "mp3");
-        fileTypeMap.put("000001ba210001000180", "mpg");
-        fileTypeMap.put("3026b2758e66cf11a6d9", "wmv"); // wmv 与 asf 相同
-        fileTypeMap.put("52494646e27807005741", "wav"); // Wave (wav)
-        fileTypeMap.put("52494646d07d60074156", "avi");
-        fileTypeMap.put("4d546864000000060001", "mid"); // MIDI (mid)
-        fileTypeMap.put("526172211a0700cf9073", "rar"); // WinRAR
-        fileTypeMap.put("235468697320636f6e66", "ini");
-        fileTypeMap.put("504B03040a0000000000", "jar");
-        fileTypeMap.put("504B0304140008000800", "jar");
-        fileTypeMap.put("D0CF11E0A1B11AE10", "xls"); // xls 文件
-        fileTypeMap.put("504B0304", "zip");
-        fileTypeMap.put("4d5a9000030000000400", "exe"); // 可执行文件
-        fileTypeMap.put("3c25402070616765206c", "jsp"); // jsp 文件
-        fileTypeMap.put("4d616e69666573742d56", "mf"); // MF 文件
-        fileTypeMap.put("7061636b616765207765", "java"); // java 文件
-        fileTypeMap.put("406563686f206f66660d", "bat"); // bat 文件
-        fileTypeMap.put("1f8b0800000000000000", "gz"); // gz 文件
-        fileTypeMap.put("cafebabe0000002e0041", "class"); // bat 文件
-        fileTypeMap.put("49545346030000006000", "chm"); // bat 文件
-        fileTypeMap.put("04000000010000001300", "mxp"); // bat 文件
-        fileTypeMap.put("d0cf11e0a1b11ae10000", "wps"); // WPS 文字 wps、表格 et、演示 dps 都是一样的
-        fileTypeMap.put("6431303a637265617465", "torrent"); // torrent 文件
-        fileTypeMap.put("6D6F6F76", "mov"); // Quicktime (mov)
-        fileTypeMap.put("FF575043", "wpd"); // WordPerfect (wpd)
-        fileTypeMap.put("CFAD12FEC5FD746F", "dbx"); // Outlook Express (dbx)
-        fileTypeMap.put("2142444E", "pst"); // Outlook (pst)
-        fileTypeMap.put("AC9EBD8F", "qdf"); // Quicken (qdf)
-        fileTypeMap.put("E3828596", "pwl"); // Windows Password (pwl)
-        fileTypeMap.put("2E7261FD", "ram"); // Real Audio (ram)
+    private FileTypeUtil() {
     }
 
     /**
-     * 获取文件类型
-     *
-     * @param in 输入流
-     * @return 文件类型扩展名
+     * 从输入流头部识别允许的图片扩展名，未识别或非图片返回 null。
+     * 调用方需确保流支持 mark/reset 并在调用前后自行管理。
      */
-    public static String getType(InputStream in) {
-        return getType(readHex28Upper(in));
+    public static String getImageType(InputStream in) throws IOException {
+        byte[] header = in.readNBytes(HEADER_READ_LIMIT);
+        if (header.length == 0) {
+            return null;
+        }
+        return detectImageType(header);
     }
 
-    /**
-     * 根据文件流的头部信息获得文件类型
-     *
-     * @param fileStreamHexHead 文件流头部 16 进制字符串
-     * @return 文件类型，未找到为 null
-     */
-    private static String getType(String fileStreamHexHead) {
-        for (Map.Entry<String, String> fileTypeEntry : fileTypeMap.entrySet()) {
-            if (Strings.CI.startsWith(fileStreamHexHead, fileTypeEntry.getKey())) {
-                return fileTypeEntry.getValue();
+    public static String detectImageType(byte[] header) {
+        if (header == null || header.length < 3) {
+            return null;
+        }
+        // JPEG: FF D8 FF
+        if ((header[0] & 0xFF) == 0xFF
+                && (header[1] & 0xFF) == 0xD8
+                && (header[2] & 0xFF) == 0xFF) {
+            return "jpg";
+        }
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if (header.length >= 8
+                && (header[0] & 0xFF) == 0x89
+                && header[1] == 0x50
+                && header[2] == 0x4E
+                && header[3] == 0x47
+                && header[4] == 0x0D
+                && header[5] == 0x0A
+                && header[6] == 0x1A
+                && header[7] == 0x0A) {
+            return "png";
+        }
+        // GIF: GIF87a / GIF89a
+        if (header.length >= 6
+                && header[0] == 'G' && header[1] == 'I' && header[2] == 'F'
+                && header[3] == '8'
+                && (header[4] == '7' || header[4] == '9')
+                && header[5] == 'a') {
+            return "gif";
+        }
+        // WebP: RIFF....WEBP
+        if (header.length >= 12
+                && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
+                && header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P') {
+            return "webp";
+        }
+        // BMP: 至少 14 字节文件头，前 2 字节为 BM，保留字段（偏移 6..9）为 0
+        if (header.length >= 14
+                && header[0] == 'B' && header[1] == 'M'
+                && header[6] == 0 && header[7] == 0
+                && header[8] == 0 && header[9] == 0) {
+            return "bmp";
+        }
+        // TIFF: II*\0 (little-endian) or MM\0* (big-endian)
+        if (header.length >= 4 && (
+                (header[0] == 'I' && header[1] == 'I' && (header[2] & 0xFF) == 0x2A && header[3] == 0x00)
+                        || (header[0] == 'M' && header[1] == 'M' && header[2] == 0x00 && (header[3] & 0xFF) == 0x2A))) {
+            return "tif";
+        }
+        // ICO: 00 00 01 00
+        if (header.length >= 4
+                && header[0] == 0x00 && header[1] == 0x00
+                && header[2] == 0x01 && header[3] == 0x00) {
+            return "ico";
+        }
+        // ISO BMFF (AVIF / HEIC): ....ftyp<majorBrand><minorVersion><compatibleBrands...>
+        if (header.length >= 12
+                && header[4] == 'f' && header[5] == 't' && header[6] == 'y' && header[7] == 'p') {
+            String detected = detectIsoBmffImage(header);
+            if (detected != null) {
+                return detected;
             }
+        }
+        // SVG: 跳过可选 BOM、空白、标准 XML 声明与注释后，以 <svg 开头
+        if (looksLikeSvg(header)) {
+            return "svg";
         }
         return null;
     }
 
-    /**
-     * 从流中读取前 28 个 byte 并转换为 16 进制，字母部分使用大写
-     *
-     * @param in 输入流
-     * @return 16 进制字符串
-     */
-    private static String readHex28Upper(InputStream in) {
-        return readHex(in, 28, false);
+    private static String detectIsoBmffImage(byte[] header) {
+        String majorBrand = new String(header, 8, 4, StandardCharsets.US_ASCII);
+        if ("avif".equals(majorBrand) || "avis".equals(majorBrand)) {
+            return "avif";
+        }
+        if ("heic".equals(majorBrand) || "heix".equals(majorBrand)) {
+            return "heic";
+        }
+        if ("mif1".equals(majorBrand) || "msf1".equals(majorBrand)) {
+            int boxSize = ((header[0] & 0xFF) << 24)
+                    | ((header[1] & 0xFF) << 16)
+                    | ((header[2] & 0xFF) << 8)
+                    | (header[3] & 0xFF);
+            int limit = Math.min(header.length, boxSize >= 16 ? boxSize : header.length);
+            boolean hasHeic = false;
+            for (int offset = 16; offset + 4 <= limit; offset += 4) {
+                String brand = new String(header, offset, 4, StandardCharsets.US_ASCII);
+                if ("avif".equals(brand) || "avis".equals(brand)) {
+                    return "avif";
+                }
+                if ("heic".equals(brand) || "heix".equals(brand) || "hevc".equals(brand)) {
+                    hasHeic = true;
+                }
+            }
+            return hasHeic ? "heic" : null;
+        }
+        return null;
     }
 
-
-    /**
-     * 从流中读取指定长度的 byte 并转换为 16 进制
-     *
-     * @param in          输入流
-     * @param length      长度
-     * @param toLowerCase 是否转换成小写格式
-     * @return 16 进制字符串
-     */
-    private static String readHex(InputStream in, int length, boolean toLowerCase) {
-        return encodeHexStr(readBytes(in, length), toLowerCase ? DIGITS_LOWER : DIGITS_UPPER);
-    }
-
-
-    /**
-     * 将字节数组转换为十六进制字符串
-     *
-     */
-    private static String encodeHexStr(byte[] data, char[] toDigits) {
-        return new String(encodeHex(data, toDigits));
-    }
-
-    /**
-     * 将字节数组转换为十六进制字符数组
-     *
-     * @param data     byte[]
-     * @param toDigits 用于控制输出的 char[]
-     * @return 十六进制 char[]
-     */
-    private static char[] encodeHex(byte[] data, char[] toDigits) {
-        final int len = data.length;
-        final char[] result = new char[len << 1]; // len*2
-        // two characters from the hex value
-        for (int i = 0, j = 0; i < len; i++) {
-            result[j++] = toDigits[(0xF0 & data[i]) >>> 4]; // 高位
-            result[j++] = toDigits[0x0F & data[i]]; // 低位
+    private static boolean looksLikeSvg(byte[] header) {
+        int offset = 0;
+        // 跳过 UTF-8 BOM
+        if (header.length >= 3
+                && (header[0] & 0xFF) == 0xEF
+                && (header[1] & 0xFF) == 0xBB
+                && (header[2] & 0xFF) == 0xBF) {
+            offset = 3;
         }
-        return result;
-    }
-
-
-    /**
-     * 读取指定长度的 byte 数组，不关闭流
-     *
-     * @param in     输入流
-     * @param length 长度，小于等于 0 返回空 byte 数组
-     * @return bytes
-     */
-    private static byte[] readBytes(InputStream in, int length) {
-        if (length <= 0) {
-            return new byte[0];
+        // 包含 NUL 字节说明不是文本 SVG
+        for (int i = offset; i < header.length; i++) {
+            if (header[i] == 0) {
+                return false;
+            }
         }
-        byte[] b = new byte[length];
-        int readLength;
-        try {
-            readLength = in.read(b);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        String text = new String(header, offset, header.length - offset, StandardCharsets.UTF_8).trim();
+        String lower = text.toLowerCase(Locale.ROOT);
+        int idx = 0;
+        while (idx < lower.length()) {
+            while (idx < lower.length() && Character.isWhitespace(lower.charAt(idx))) {
+                idx++;
+            }
+            // 仅允许标准 <?xml ...?> 声明（<?xml 后必须紧跟空白），拒绝 <?xml-stylesheet ...?> 等处理指令
+            if (lower.startsWith("<?xml", idx)
+                    && idx + 5 < lower.length()
+                    && Character.isWhitespace(lower.charAt(idx + 5))) {
+                int end = lower.indexOf("?>", idx + 6);
+                if (end == -1) {
+                    return false;
+                }
+                idx = end + 2;
+            } else if (lower.startsWith("<!--", idx)) {
+                int end = lower.indexOf("-->", idx + 4);
+                if (end == -1) {
+                    return false;
+                }
+                idx = end + 3;
+            } else {
+                break;
+            }
         }
-        if (readLength > 0 && readLength < length) {
-            byte[] b2 = new byte[length];
-            System.arraycopy(b, 0, b2, 0, readLength);
-            return b2;
-        } else {
-            return b;
+        if (!lower.startsWith("<svg", idx)) {
+            return false;
         }
+        int nextPos = idx + 4;
+        if (nextPos >= lower.length()) {
+            return true;
+        }
+        char nextChar = lower.charAt(nextPos);
+        return Character.isWhitespace(nextChar) || nextChar == '>' || nextChar == '/';
     }
 }

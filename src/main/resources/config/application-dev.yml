@@ -5,11 +5,11 @@ spring:
       ddl-auto: update
     show-sql: true
   datasource:
-    url: jdbc:h2:file:~/saber/db;FILE_LOCK=FS
-    username: sa
-    password: sa
+    url: ${DB_URL:jdbc:h2:file:~/saber/db;FILE_LOCK=FS}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:sa}
 
-# 输出 SQL 绑定的参数
+# 输出 SQL 绑定的参数（Hibernate 6/7）
 logging:
   level:
-    org.hibernate.type.descriptor.sql.BasicBinder: trace
+    org.hibernate.orm.jdbc.bind: trace

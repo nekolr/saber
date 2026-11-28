@@ -1,10 +1,9 @@
 package com.nekolr.saber.entity;
 
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
-
-import jakarta.persistence.*;
 
 import java.io.Serializable;
 import java.sql.Timestamp;
@@ -36,7 +35,8 @@ public class Image implements Serializable {
     /**
      * 是否删除
      */
-    private Boolean deleted;
+    @Column(nullable = false)
+    private Boolean deleted = false;
 
     /**
      * 源文件名
@@ -61,9 +61,6 @@ public class Image implements Serializable {
     @ManyToOne(targetEntity = User.class)
     private User user;
 
-    /**
-     * 重写 toString
-     */
     @Override
     public String toString() {
         return "Image{" +

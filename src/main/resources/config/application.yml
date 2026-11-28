@@ -6,55 +6,65 @@ spring:
     time-zone: GMT+8
   # spring jpa
   jpa:
-    open-in-view: true
-  # profile active dev
+    open-in-view: false
+  # 默认激活 prod profile，可通过 SPRING_PROFILES_ACTIVE 覆盖
   profiles:
-    active: prod
+    active: ${SPRING_PROFILES_ACTIVE:prod}
   # i18n
   messages:
     basename: i18n/messages
     encoding: UTF-8
+    fallback-to-system-locale: false
   servlet:
-    # 文件上传
+    # 文件上传（max-request-size 略大于 max-file-size，为 multipart 表单头预留空间）
     multipart:
-      # 单个文件大小限制
       max-file-size: 10MB
-      # 单次上传总大小限制
-      max-request-size: 10MB
+      max-request-size: 12MB
   # cache
   cache:
     caffeine:
-      # initialCapacity     初始的缓存空间大小
-      # maximumSize         缓存的最大容量
-      # expireAfterWrite    最后一次写入后多久失效
-      # expireAfterAccess   距离最后一次访问或写入后多久失效
-      spec: initialCapacity=50,maximumSize=500,expireAfterWrite=3h,expireAfterAccess=3h
+      spec: initialCapacity=50,maximumSize=500,expireAfterWrite=3h
 
 # tomcat
 server:
-  port: 8888
+  port: ${SERVER_PORT:8888}
   tomcat:
-    basedir: ${user.home}/saber/tmp
+    basedir: ${TOMCAT_BASEDIR:${user.home}/saber/tmp}
 
 # log
 logging:
   file:
-    name: ${user.home}/saber/saber.log
+    name: ${LOG_FILE:${user.home}/saber/saber.log}
 
 # jwt
 jwt:
   # jwt 过期时间
-  period: 1800s
+  period: ${JWT_PERIOD:1800s}
+  # Base64 编码的签名密钥（至少 256 位）；未配置时启动随机生成
+  secret: ${JWT_SECRET:}
+
 cors:
   allowOrigin: ${ALLOW_ORIGIN:http://localhost:8888}
+
+# saber 应用配置
+saber:
+  hashids:
+    salt: ${HASHIDS_SALT:saber-default-salt-change-me}
+  auth:
+    # 是否允许公网自由注册（默认关闭；数据库为空时自动允许首次注册或通过下方环境变量初始化）
+    allow-register: ${ALLOW_REGISTER:false}
+    init-admin:
+      username: ${SABER_ADMIN_USERNAME:admin}
+      password: ${SABER_ADMIN_PASSWORD:}
+      email: ${SABER_ADMIN_EMAIL:admin@localhost}
 
 # storage
 storage:
   # 默认使用本机文件系统
-  type: filesystem
+  type: ${STORAGE_TYPE:filesystem}
   filesystem:
     # 图片存放目录
-    imgFolder: ${user.home}/saber/images/
+    imgFolder: ${IMG_FOLDER:${user.home}/saber/images/}
     # 图片缓存时间控制，可以带单位
     cacheTime: 7d
 

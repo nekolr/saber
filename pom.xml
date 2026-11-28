@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.0</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -22,6 +22,7 @@
         <jjwt.version>0.13.0</jjwt.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <hashids.version>1.0.3</hashids.version>
+        <skip.frontend>false</skip.frontend>
     </properties>
 
     <profiles>
@@ -33,7 +34,8 @@
                 </os>
             </activation>
             <properties>
-                <npm>npm.cmd</npm>
+                <npm.shell>cmd</npm.shell>
+                <npm.shell.flag>/c</npm.shell.flag>
             </properties>
         </profile>
         <profile>
@@ -44,7 +46,8 @@
                 </os>
             </activation>
             <properties>
-                <npm>npm</npm>
+                <npm.shell>sh</npm.shell>
+                <npm.shell.flag>-c</npm.shell.flag>
             </properties>
         </profile>
     </profiles>
@@ -69,6 +72,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- password hashing (BCrypt) -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
         </dependency>
         <!-- h2 -->
         <dependency>
@@ -97,7 +105,7 @@
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-impl</artifactId>
             <version>${jjwt.version}</version>
-            <scope>compile</scope>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
@@ -128,13 +136,11 @@
             <groupId>org.hibernate.validator</groupId>
             <artifactId>hibernate-validator</artifactId>
         </dependency>
+        <!-- test -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -144,6 +150,20 @@
             <resource>
                 <directory>src/main/resources</directory>
                 <filtering>true</filtering>
+                <includes>
+                    <include>**/application*.yml</include>
+                    <include>**/application*.yaml</include>
+                    <include>**/application*.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>**/application*.yml</exclude>
+                    <exclude>**/application*.yaml</exclude>
+                    <exclude>**/application*.properties</exclude>
+                </excludes>
             </resource>
         </resources>
         <plugins>
@@ -152,10 +172,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>${maven-compiler-plugin.version}</version>
                 <configuration>
-                    <target>${java.version}</target>
-                    <source>${java.version}</source>
+                    <release>${java.version}</release>
                     <encoding>${project.build.sourceEncoding}</encoding>
-                    <skip>true</skip>
                     <annotationProcessorPaths>
                         <!-- attention to the order: lombok first -->
                         <path>
@@ -196,43 +214,45 @@
                     </excludes>
                 </configuration>
             </plugin>
-            <!-- npm install && npm run build -->
+            <!-- npm install && npm run build (可通过 -Dskip.frontend=true 跳过) -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.0.0</version>
+                <configuration>
+                    <skip>${skip.frontend}</skip>
+                </configuration>
                 <executions>
                     <execution>
                         <id>exec-npm-install</id>
-                        <phase>initialize</phase>
+                        <phase>generate-resources</phase>
                         <goals>
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <executable>${npm}</executable>
+                            <executable>${npm.shell}</executable>
                             <arguments>
-                                <argument>install</argument>
-                                <argument>--registry=https://registry.npmmirror.com/</argument>
+                                <argument>${npm.shell.flag}</argument>
+                                <argument>npm install</argument>
                             </arguments>
                             <workingDirectory>${basedir}/src/saber-chan</workingDirectory>
                         </configuration>
                     </execution>
                     <execution>
                         <id>exec-npm-run-build</id>
-                        <phase>initialize</phase>
+                        <phase>generate-resources</phase>
                         <goals>
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <executable>${npm}</executable>
+                            <executable>${npm.shell}</executable>
                             <arguments>
-                                <argument>run</argument>
-                                <argument>build</argument>
+                                <argument>${npm.shell.flag}</argument>
+                                <argument>npm run build</argument>
                             </arguments>
                             <workingDirectory>${basedir}/src/saber-chan</workingDirectory>
                         </configuration>
                     </execution>
-
                 </executions>
             </plugin>
             <!-- dist add to resources -->

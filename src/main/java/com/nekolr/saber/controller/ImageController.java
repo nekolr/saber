@@ -3,6 +3,7 @@ package com.nekolr.saber.controller;
 import com.nekolr.saber.service.ImageService;
 import com.nekolr.saber.service.dto.ImageDTO;
 import com.nekolr.saber.service.query.ImageQueryService;
+import com.nekolr.saber.support.ContextHolder;
 import com.nekolr.saber.support.PageRequest;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
@@ -20,8 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class ImageController {
 
-
     private final ImageService imageService;
+    private final ContextHolder contextHolder;
     private final ImageQueryService imageQueryService;
 
     /**
@@ -36,15 +37,18 @@ public class ImageController {
      * 获取图片列表，带分页
      */
     @GetMapping("/images")
-    public ResponseEntity<@NonNull Page<@NonNull ImageDTO>> getImages(ImageDTO image, PageRequest pageRequest) {
-        return ResponseEntity.ok(imageQueryService.queryAll(image, pageRequest.toPageable()));
+    public ResponseEntity<@NonNull Page<@NonNull ImageDTO>> getImages(
+            @RequestParam(name = "id", required = false) Long id,
+            PageRequest pageRequest) {
+        Long userId = contextHolder.getRequiredCurrentUser().getId();
+        return ResponseEntity.ok(imageQueryService.queryAll(userId, id, pageRequest.toPageable()));
     }
 
     /**
      * 删除图片
      */
     @DeleteMapping("/images")
-    public ResponseEntity<@NonNull Void> deleteImage(Long id) {
+    public ResponseEntity<@NonNull Void> deleteImage(@RequestParam(name = "id") Long id) {
         imageService.deleteImage(id);
         return new ResponseEntity<>(HttpStatus.OK);
     }

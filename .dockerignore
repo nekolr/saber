@@ -1,0 +1,10 @@
+.git
+.gitignore
+.idea
+*.iml
+target
+src/saber-chan/node_modules
+src/saber-chan/dist
+*.log
+.DS_Store
+Thumbs.db
